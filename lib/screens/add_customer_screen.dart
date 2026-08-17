@@ -21,6 +21,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   late final _nameController = TextEditingController(text: widget.customer?.name);
   late final _phoneController = TextEditingController(text: widget.customer?.phone);
   late final _addressController = TextEditingController(text: widget.customer?.address);
+  bool _isPickingContact = false;
 
   @override
   void dispose() {
@@ -58,18 +59,50 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   }
 
   Future<void> _pickFromContacts() async {
-    final allowed = await FlutterContacts.requestPermission();
-    if (!allowed || !mounted) return;
-    final contacts = await FlutterContacts.getContacts(withProperties: true);
-    if (!mounted) return;
-    final selected = await showModalBottomSheet<Contact>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => _ContactPickerSheet(contacts: contacts),
-    );
-    if (selected == null) return;
-    _nameController.text = selected.displayName;
-    if (selected.phones.isNotEmpty) _phoneController.text = selected.phones.first.number;
+    if (_isPickingContact) return;
+    setState(() => _isPickingContact = true);
+    try {
+      final allowed = await FlutterContacts.requestPermission(readonly: true);
+      if (!allowed) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Contacts permission is required to pick a customer.')),
+        );
+        return;
+      }
+
+      final contacts = await FlutterContacts.getContacts(withProperties: true, withPhoto: false);
+      if (!mounted) return;
+
+      final usableContacts = contacts.where((c) => c.displayName.trim().isNotEmpty).toList();
+      if (usableContacts.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No contacts found on this phone.')),
+        );
+        return;
+      }
+
+      final selected = await showModalBottomSheet<Contact>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => _ContactPickerSheet(contacts: usableContacts),
+      );
+      if (selected == null) return;
+
+      _nameController.text = selected.displayName.trim();
+      if (selected.phones.isNotEmpty) {
+        _phoneController.text = selected.phones.first.number.trim();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to read contacts right now. Please try again.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingContact = false);
+      }
+    }
   }
 
   @override
@@ -108,9 +141,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
-                          onPressed: _pickFromContacts,
-                          icon: const Icon(Icons.contacts_outlined, size: 18),
-                          label: const Text('Pick from Contacts'),
+                          onPressed: _isPickingContact ? null : _pickFromContacts,
+                          icon: _isPickingContact
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.contacts_outlined, size: 18),
+                          label: Text(_isPickingContact ? 'Loading Contacts...' : 'Pick from Contacts'),
                         ),
                       ),
                     TextFormField(
