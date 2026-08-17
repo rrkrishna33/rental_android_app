@@ -8,6 +8,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:wedding_rental_app/main.dart';
+import 'package:wedding_rental_app/models/booking.dart';
 
 void main() {
   testWidgets('App launches without throwing', (WidgetTester tester) async {
@@ -15,5 +16,20 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
+  });
+
+  test('booking balance is deposit minus rent minus paid to customer', () {
+    final booking = Booking(
+      customerId: 1,
+      eventDate: DateTime.now().add(const Duration(days: 3)),
+      bookingDate: DateTime.now(),
+      totalAmount: 5000,
+      depositAmount: 20000,
+      paidAmount: 3000,
+      lastUpdated: DateTime.now(),
+      items: const [],
+    );
+
+    expect(booking.balanceAmount, 12000.0);
   });
 }

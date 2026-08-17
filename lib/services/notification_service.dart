@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -82,7 +83,8 @@ class NotificationService {
     );
   }
 
-  // Schedules one reminder per day, starting `daysBefore` days ahead of the event, at the given time.
+  // Schedules daily reminders starting `daysBefore` days ahead of the event,
+  // continuing up to the event date until the booking is dispatched.
   static Future<void> scheduleReminderNotification({
     required Booking booking,
     required String customerName,
@@ -94,7 +96,8 @@ class NotificationService {
     final eventDate = booking.eventDate;
     final daysUntil = eventDate.difference(DateTime(now.year, now.month, now.day)).inDays;
 
-    if (daysUntil <= 0) return;
+    if (daysUntil <= 0 || booking.id == null) return;
+
     final startDay = daysUntil > daysBefore ? daysUntil - daysBefore : 0;
 
     for (int day = startDay; day <= daysUntil; day++) {
@@ -107,36 +110,34 @@ class NotificationService {
         minute,
       );
 
-      if (notificationTime.isAfter(now)) {
-        try {
-          await _notificationsPlugin.zonedSchedule(
-            _reminderNotificationId(booking.id!, day),
-            'Rental Manager Reminder',
-            'Send $customerName dress/jewelry for event on ${eventDate.day}/${eventDate.month}',
-            tz.TZDateTime.from(notificationTime, tz.local),
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'wedding_rental_channel',
-                'Wedding Rental Notifications',
-                channelDescription: 'Notifications for wedding rental bookings',
-                importance: Importance.max,
-                priority: Priority.high,
-              ),
-              iOS: DarwinNotificationDetails(
-                presentAlert: true,
-                presentBadge: true,
-                presentSound: true,
-              ),
+      if (!notificationTime.isAfter(now)) continue;
+
+      try {
+        await _notificationsPlugin.zonedSchedule(
+          _reminderNotificationId(booking.id!, day),
+          'Rental Manager Reminder',
+          'Send $customerName dress/jewelry for event on ${eventDate.day}/${eventDate.month}',
+          tz.TZDateTime.from(notificationTime, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'wedding_rental_channel',
+              'Wedding Rental Notifications',
+              channelDescription: 'Notifications for wedding rental bookings',
+              importance: Importance.max,
+              priority: Priority.high,
             ),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-          );
-        } catch (e) {
-          // Never let a scheduling failure (e.g. missing OS permission) block saving the booking.
-          // ignore: avoid_print
-          print('Failed to schedule reminder for booking ${booking.id}, day $day: $e');
-        }
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentBadge: true,
+              presentSound: true,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (e) {
+        debugPrint('Failed to schedule reminder for booking ${booking.id}, day $day: $e');
       }
     }
   }
@@ -152,6 +153,38 @@ class NotificationService {
     }
   }
 
+  static List<DateTime> debugReminderTimes({
+    required Booking booking,
+    required int daysBefore,
+    required int hour,
+    required int minute,
+  }) {
+    final now = DateTime.now();
+    final eventDate = booking.eventDate;
+    final daysUntil = eventDate.difference(DateTime(now.year, now.month, now.day)).inDays;
+
+    if (daysUntil <= 0 || booking.id == null) return const [];
+
+    final startDay = daysUntil > daysBefore ? daysUntil - daysBefore : 0;
+    final times = <DateTime>[];
+
+    for (int day = startDay; day <= daysUntil; day++) {
+      final scheduledDate = now.add(Duration(days: day));
+      final notificationTime = DateTime(
+        scheduledDate.year,
+        scheduledDate.month,
+        scheduledDate.day,
+        hour,
+        minute,
+      );
+
+      if (!notificationTime.isAfter(now)) continue;
+      times.add(notificationTime);
+    }
+
+    return times;
+  }
+
   // Keeps reminder ids for different bookings from colliding with each other or with delivery notification ids.
   static int _reminderNotificationId(int bookingId, int dayOffset) => bookingId * 1000 + dayOffset;
 
@@ -163,6 +196,14 @@ class NotificationService {
       id: DateTime.now().microsecond,
       title: 'Delivery Dispatched',
       body: 'Courier: $courierName, Tracking: $trackingNumber',
+    );
+  }
+
+  static Future<void> showTestReminder() async {
+    await showNotification(
+      id: DateTime.now().microsecond,
+      title: 'Rental Manager Reminder',
+      body: 'Test reminder working. This is a sample notification.',
     );
   }
 }

@@ -6,7 +6,7 @@ import '../models/delivery.dart';
 
 class DatabaseHelper {
   static const String _dbName = 'wedding_rental.db';
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   static const String customersTable = 'customers';
   static const String bookingsTable = 'bookings';
@@ -37,6 +37,8 @@ class DatabaseHelper {
     await _addColumnIfMissing(db, deliveriesTable, 'returnCondition', 'TEXT');
     await _addColumnIfMissing(db, deliveriesTable, 'packingPhotoPaths', 'TEXT');
     await _addColumnIfMissing(db, bookingsTable, 'totalAmount', 'REAL NOT NULL DEFAULT 0');
+    await _addColumnIfMissing(db, bookingsTable, 'depositAmount', 'REAL NOT NULL DEFAULT 0');
+    await _addColumnIfMissing(db, bookingsTable, 'paidAmount', 'REAL NOT NULL DEFAULT 0');
     await _addColumnIfMissing(db, bookingsTable, 'balancePaid', 'INTEGER NOT NULL DEFAULT 0');
     await _addColumnIfMissing(db, bookingsTable, 'balancePaidDate', 'TEXT');
   }
@@ -70,7 +72,8 @@ class DatabaseHelper {
         eventDate TEXT NOT NULL,
         bookingDate TEXT NOT NULL,
         totalAmount REAL NOT NULL DEFAULT 0,
-        depositAmount REAL NOT NULL,
+        depositAmount REAL NOT NULL DEFAULT 0,
+        paidAmount REAL NOT NULL DEFAULT 0,
         balancePaid INTEGER NOT NULL DEFAULT 0,
         balancePaidDate TEXT,
         specialNotes TEXT,
@@ -213,7 +216,9 @@ class DatabaseHelper {
       customerId: booking.customerId,
       eventDate: booking.eventDate,
       bookingDate: booking.bookingDate,
+      totalAmount: booking.totalAmount,
       depositAmount: booking.depositAmount,
+      paidAmount: booking.paidAmount,
       specialNotes: booking.specialNotes,
       lastUpdated: booking.lastUpdated,
       items: itemsResult.map((map) => BookingItem.fromMap(map)).toList(),
@@ -238,7 +243,9 @@ class DatabaseHelper {
         customerId: booking.customerId,
         eventDate: booking.eventDate,
         bookingDate: booking.bookingDate,
+        totalAmount: booking.totalAmount,
         depositAmount: booking.depositAmount,
+        paidAmount: booking.paidAmount,
         specialNotes: booking.specialNotes,
         lastUpdated: booking.lastUpdated,
         items: items.map((m) => BookingItem.fromMap(m)).toList(),

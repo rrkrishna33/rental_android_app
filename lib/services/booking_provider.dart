@@ -128,6 +128,7 @@ class BookingProvider extends ChangeNotifier {
     required DateTime eventDate,
     required double totalAmount,
     required double depositAmount,
+    required double paidAmount,
     required List<BookingItem> items,
     String? specialNotes,
   }) async {
@@ -137,6 +138,7 @@ class BookingProvider extends ChangeNotifier {
       bookingDate: DateTime.now(),
       totalAmount: totalAmount,
       depositAmount: depositAmount,
+      paidAmount: paidAmount,
       specialNotes: specialNotes,
       lastUpdated: DateTime.now(),
       items: items,
@@ -150,6 +152,7 @@ class BookingProvider extends ChangeNotifier {
       bookingDate: booking.bookingDate,
       totalAmount: totalAmount,
       depositAmount: depositAmount,
+      paidAmount: paidAmount,
       specialNotes: specialNotes,
       lastUpdated: booking.lastUpdated,
       items: items,
@@ -175,6 +178,7 @@ class BookingProvider extends ChangeNotifier {
     required DateTime bookingDate,
     required double totalAmount,
     required double depositAmount,
+    required double paidAmount,
     required List<BookingItem> items,
     String? specialNotes,
     bool? balancePaid,
@@ -188,6 +192,7 @@ class BookingProvider extends ChangeNotifier {
       bookingDate: bookingDate,
       totalAmount: totalAmount,
       depositAmount: depositAmount,
+      paidAmount: paidAmount,
       balancePaid: balancePaid ?? existing?.balancePaid ?? false,
       balancePaidDate: balancePaidDate ?? existing?.balancePaidDate,
       specialNotes: specialNotes,
@@ -207,6 +212,8 @@ class BookingProvider extends ChangeNotifier {
   Future<void> markBalancePaid(int id) async {
     final existing = getBooking(id);
     if (existing == null) return;
+
+    final amountToPayBack = existing.balanceAmount;
     final booking = Booking(
       id: id,
       customerId: existing.customerId,
@@ -214,6 +221,7 @@ class BookingProvider extends ChangeNotifier {
       bookingDate: existing.bookingDate,
       totalAmount: existing.totalAmount,
       depositAmount: existing.depositAmount,
+      paidAmount: existing.paidAmount + amountToPayBack,
       balancePaid: true,
       balancePaidDate: DateTime.now(),
       specialNotes: existing.specialNotes,
@@ -275,6 +283,11 @@ class BookingProvider extends ChangeNotifier {
       returnCondition: delivery.returnCondition,
       packingPhotoPaths: delivery.packingPhotoPaths,
     );
+
+    if (status == 'dispatched' || status == 'delivered' || status == 'returned') {
+      await NotificationService.cancelReminders(bookingId);
+    }
+
     _deliveries.removeWhere((d) => d.bookingId == bookingId);
     _deliveries.add(updated);
     notifyListeners();

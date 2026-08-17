@@ -9,10 +9,10 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize notification service
   await NotificationService.initialize();
-  
+
   runApp(const WeddingRentalApp());
 }
 
@@ -31,6 +31,51 @@ class WeddingRentalApp extends StatelessWidget {
         theme: AppTheme.themeData,
         home: const AppGate(),
         debugShowCheckedModeBanner: false,
+      ),
+    );
+  }
+}
+
+class CopyBlockedScreen extends StatelessWidget {
+  const CopyBlockedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'App Restricted',
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.block, size: 72, color: Colors.redAccent),
+                const SizedBox(height: 20),
+                const Text(
+                  'This app is not authorized on this device.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Please install it on the original licensed device.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

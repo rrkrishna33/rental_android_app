@@ -58,38 +58,111 @@ class InvoiceService {
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         build: (context) {
+          final companyName = settings.companyName.isEmpty ? 'Rental Manager' : settings.companyName;
+          const invoiceTitle = 'INVOICE';
+
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Row(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  if (logo != null) ...[
-                    pw.Container(width: 64, height: 64, child: pw.Image(logo, fit: pw.BoxFit.contain)),
-                    pw.SizedBox(width: 12),
+              pw.Center(
+                child: pw.Column(
+                  children: [
+                    if (logo != null) ...[
+                      pw.Container(
+                        width: 90,
+                        height: 90,
+                        decoration: const pw.BoxDecoration(),
+                        child: pw.Image(logo, fit: pw.BoxFit.contain),
+                      ),
+                      pw.SizedBox(height: 10),
+                    ],
+                    pw.Text(
+                      companyName,
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold),
+                    ),
+                    if (settings.companyAddress.isNotEmpty) ...[
+                      pw.SizedBox(height: 6),
+                      pw.Text(
+                        settings.companyAddress,
+                        textAlign: pw.TextAlign.center,
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    ],
+                    if (settings.companyEmail.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        settings.companyEmail,
+                        textAlign: pw.TextAlign.center,
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    ],
+                    if (settings.companyPhone.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        settings.companyPhone,
+                        textAlign: pw.TextAlign.center,
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    ],
+                    if (settings.companyGstNumber.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        'GST No: ${settings.companyGstNumber}',
+                        textAlign: pw.TextAlign.center,
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    ],
                   ],
-                  pw.Expanded(
+                ),
+              ),
+              pw.SizedBox(height: 18),
+              pw.Divider(height: 12),
+              pw.SizedBox(height: 10),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text('Invoice', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                      pw.SizedBox(height: 6),
+                      pw.Text('Invoice Date: ${_formatDate(DateTime.now())}'),
+                      pw.Text('Booking Date: ${_formatDate(booking.bookingDate)}'),
+                      pw.Text('Event Date: ${_formatDate(booking.eventDate)}'),
+                    ],
+                  ),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.grey200,
+                      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                    ),
                     child: pw.Text(
-                      settings.companyName.isEmpty ? 'Rental Manager' : settings.companyName,
-                      style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+                      invoiceTitle,
+                      style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
                     ),
                   ),
                 ],
               ),
-              if (settings.companyAddress.isNotEmpty) pw.Text(settings.companyAddress),
-              if (settings.companyPhone.isNotEmpty) pw.Text('Phone: ${settings.companyPhone}'),
-              if (settings.companyEmail.isNotEmpty) pw.Text('Email: ${settings.companyEmail}'),
-              pw.Divider(height: 24),
-              pw.Text('INVOICE', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-              pw.SizedBox(height: 8),
-              pw.Text('Invoice Date: ${_formatDate(DateTime.now())}'),
-              pw.Text('Booking Date: ${_formatDate(booking.bookingDate)}'),
-              pw.Text('Event Date: ${_formatDate(booking.eventDate)}'),
-              pw.SizedBox(height: 16),
-              pw.Text('Bill To', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.Text(customer.name),
-              pw.Text(customer.phone),
-              if (customer.address != null) pw.Text(customer.address!),
+              pw.SizedBox(height: 18),
+              pw.Container(
+                padding: const pw.EdgeInsets.all(12),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.grey100,
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('Bill To', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                    pw.SizedBox(height: 6),
+                    pw.Text(customer.name),
+                    if (customer.phone.isNotEmpty) pw.Text(customer.phone),
+                    if (customer.address != null && customer.address!.isNotEmpty) pw.Text(customer.address!),
+                  ],
+                ),
+              ),
               pw.SizedBox(height: 20),
               pw.TableHelper.fromTextArray(
                 headers: ['Item', 'Category', 'Qty'],
@@ -98,6 +171,7 @@ class InvoiceService {
                     .toList(),
                 headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                 cellAlignment: pw.Alignment.centerLeft,
+                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
               ),
               pw.SizedBox(height: 24),
               pw.Align(
@@ -105,11 +179,12 @@ class InvoiceService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    _totalRow('Total Amount', currency(booking.totalAmount)),
-                    _totalRow('Deposit Paid', currency(booking.depositAmount)),
+                    _totalRow('Rent Amount', currency(booking.totalAmount)),
+                    _totalRow('Security Deposit', currency(booking.depositAmount)),
+                    _totalRow('Paid to Customer', currency(booking.paidAmount)),
                     pw.Divider(),
                     _totalRow(
-                      'Balance Due',
+                      'Balance Due to Customer',
                       currency(booking.balanceAmount),
                       bold: true,
                     ),
@@ -129,8 +204,16 @@ class InvoiceService {
                 pw.Text('Notes', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                 pw.Text(booking.specialNotes!),
               ],
-              pw.SizedBox(height: 30),
-              pw.Text('Thank you for your business!', style: const pw.TextStyle(fontSize: 12)),
+              pw.Spacer(),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.only(top: 18),
+                child: pw.Text(
+                  'Thank you for your business!',
+                  textAlign: pw.TextAlign.center,
+                  style: const pw.TextStyle(fontSize: 12),
+                ),
+              ),
             ],
           );
         },

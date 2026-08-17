@@ -5,6 +5,7 @@ class Booking {
   final DateTime bookingDate;
   final double totalAmount;
   final double depositAmount;
+  final double paidAmount;
   final bool balancePaid;
   final DateTime? balancePaidDate;
   final String? specialNotes;
@@ -18,6 +19,7 @@ class Booking {
     required this.bookingDate,
     this.totalAmount = 0,
     required this.depositAmount,
+    this.paidAmount = 0,
     this.balancePaid = false,
     this.balancePaidDate,
     this.specialNotes,
@@ -31,8 +33,8 @@ class Booking {
   // Check if reminder should be sent (5-10 days before)
   bool get shouldRemind => daysUntilEvent > 0 && daysUntilEvent <= 10;
 
-  // Remaining amount owed after the deposit
-  double get balanceAmount => (totalAmount - depositAmount).clamp(0, double.infinity);
+  // Remaining balance to return to the customer after deducting the actual rent from the deposit.
+  double get balanceAmount => (depositAmount - totalAmount - paidAmount).clamp(0, double.infinity);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -41,6 +43,7 @@ class Booking {
     'bookingDate': bookingDate.toIso8601String(),
     'totalAmount': totalAmount,
     'depositAmount': depositAmount,
+    'paidAmount': paidAmount,
     'balancePaid': balancePaid,
     'balancePaidDate': balancePaidDate?.toIso8601String(),
     'specialNotes': specialNotes,
@@ -54,7 +57,8 @@ class Booking {
     eventDate: DateTime.parse(json['eventDate']),
     bookingDate: DateTime.parse(json['bookingDate']),
     totalAmount: (json['totalAmount'] ?? 0).toDouble(),
-    depositAmount: json['depositAmount'].toDouble(),
+    depositAmount: (json['depositAmount'] ?? 0).toDouble(),
+    paidAmount: (json['paidAmount'] ?? 0).toDouble(),
     balancePaid: (json['balancePaid'] ?? false) == true || json['balancePaid'] == 1,
     balancePaidDate: json['balancePaidDate'] != null ? DateTime.parse(json['balancePaidDate']) : null,
     specialNotes: json['specialNotes'],
@@ -71,6 +75,7 @@ class Booking {
     'bookingDate': bookingDate.toIso8601String(),
     'totalAmount': totalAmount,
     'depositAmount': depositAmount,
+    'paidAmount': paidAmount,
     'balancePaid': balancePaid ? 1 : 0,
     'balancePaidDate': balancePaidDate?.toIso8601String(),
     'specialNotes': specialNotes,
@@ -83,7 +88,8 @@ class Booking {
     eventDate: DateTime.parse(map['eventDate']),
     bookingDate: DateTime.parse(map['bookingDate']),
     totalAmount: (map['totalAmount'] ?? 0).toDouble(),
-    depositAmount: map['depositAmount'].toDouble(),
+    depositAmount: (map['depositAmount'] ?? 0).toDouble(),
+    paidAmount: (map['paidAmount'] ?? 0).toDouble(),
     balancePaid: map['balancePaid'] == 1,
     balancePaidDate: map['balancePaidDate'] != null ? DateTime.parse(map['balancePaidDate']) : null,
     specialNotes: map['specialNotes'],

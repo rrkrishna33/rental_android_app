@@ -75,10 +75,11 @@ class BookingDetailsSheet extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _AmountRow('Total Amount', currentBooking.totalAmount),
-                    _AmountRow('Deposit Paid', currentBooking.depositAmount),
+                    _AmountRow('Rent Amount', currentBooking.totalAmount),
+                    _AmountRow('Security Deposit', currentBooking.depositAmount),
+                    _AmountRow('Paid to Customer', currentBooking.paidAmount),
                     const Divider(height: 18),
-                    _AmountRow('Balance Due', currentBooking.balanceAmount, bold: true),
+                    _AmountRow('Balance Due to Customer', currentBooking.balanceAmount, bold: true),
                     const SizedBox(height: 6),
                     Text(
                       currentBooking.balancePaid ? 'Fully Paid' : 'Balance Pending',

@@ -21,6 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _addressController;
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
+  late final TextEditingController _gstController;
   final _categoryController = TextEditingController();
 
   @override
@@ -31,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _addressController = TextEditingController(text: settings.companyAddress);
     _phoneController = TextEditingController(text: settings.companyPhone);
     _emailController = TextEditingController(text: settings.companyEmail);
+    _gstController = TextEditingController(text: settings.companyGstNumber);
   }
 
   @override
@@ -39,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _addressController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _gstController.dispose();
     _categoryController.dispose();
     super.dispose();
   }
@@ -49,6 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           address: _addressController.text,
           phone: _phoneController.text,
           email: _emailController.text,
+          gstNumber: _gstController.text,
         );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -67,9 +71,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _pickCompanyLogo() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
     if (picked == null) return;
+
     final directory = await getApplicationDocumentsDirectory();
-    final logoPath = '${directory.path}/company_logo${_extensionFor(picked.path)}';
-    await File(picked.path).copy(logoPath);
+    final suffix = DateTime.now().millisecondsSinceEpoch;
+    final logoPath = '${directory.path}/company_logo_$suffix${_extensionFor(picked.path)}';
+
+    final file = File(picked.path);
+    if (await file.exists()) {
+      await file.copy(logoPath);
+    }
+
     if (!mounted) return;
     await context.read<SettingsService>().updateCompanyLogo(logoPath);
   }
@@ -157,6 +168,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               decoration: const InputDecoration(
                                 hintText: 'Email address',
                                 prefixIcon: Icon(Icons.email_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _gstController,
+                              decoration: const InputDecoration(
+                                hintText: 'GST Number',
+                                prefixIcon: Icon(Icons.receipt_long_outlined),
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -265,14 +284,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 20),
                     _SectionCard(
                       title: 'Reminders',
-                      subtitle: 'Daily notifications before an event so you never forget to send items',
+                      subtitle: 'Simple reminder before each event',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Enable Reminders'),
-                            subtitle: const Text('Get a daily notification leading up to each event'),
+                            subtitle: const Text('Get one reminder before the event'),
                             value: settings.remindersEnabled,
                             activeColor: AppTheme.primary,
                             onChanged: (value) async {
@@ -286,26 +305,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           if (settings.remindersEnabled) ...[
                             const SizedBox(height: 8),
-                            const Text('Start reminding how many days before the event?',
-                                style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5)),
-                            Slider(
-                              value: settings.reminderDaysBefore.toDouble(),
-                              min: 1,
-                              max: 10,
-                              divisions: 9,
-                              activeColor: AppTheme.primary,
-                              label: '${settings.reminderDaysBefore} day(s)',
-                              onChanged: (value) async {
-                                await context.read<SettingsService>().updateReminderSettings(
+                            const Text('Send reminder', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [1, 2, 3, 5, 7].map((days) {
+                                final selected = settings.reminderDaysBefore == days;
+                                return ChoiceChip(
+                                  label: Text('$days day${days > 1 ? 's' : ''} before'),
+                                  selected: selected,
+                                  onSelected: (_) async {
+                                    await context.read<SettingsService>().updateReminderSettings(
                                       enabled: settings.remindersEnabled,
-                                      daysBefore: value.round(),
+                                      daysBefore: days,
                                       hour: settings.reminderHour,
                                       minute: settings.reminderMinute,
                                     );
-                              },
+                                  },
+                                  selectedColor: AppTheme.primary,
+                                  labelStyle: TextStyle(
+                                    color: selected ? Colors.white : Colors.black87,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  side: BorderSide.none,
+                                );
+                              }).toList(),
                             ),
-                            Text('${settings.reminderDaysBefore} day(s) before the event',
-                                style: TextStyle(color: Colors.grey[600], fontSize: 12.5)),
                             const SizedBox(height: 12),
                             ListTile(
                               contentPadding: EdgeInsets.zero,
@@ -330,6 +357,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 }
                               },
                             ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Note: reminders are sent only at future scheduled times. If the selected time has already passed today, the first reminder will appear on the next day.',
+                              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                            ),
+                            const SizedBox(height: 12),
                           ],
                         ],
                       ),

@@ -26,6 +26,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
   late DateTime _selectedEventDate;
   late TextEditingController _totalController;
   late TextEditingController _depositController;
+  late TextEditingController _paidController;
   late TextEditingController _notesController;
   
   List<BookingItem> _items = [];
@@ -42,6 +43,9 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     _depositController = TextEditingController(
       text: booking != null ? booking.depositAmount.toStringAsFixed(0) : '',
     );
+    _paidController = TextEditingController(
+      text: booking != null ? booking.paidAmount.toStringAsFixed(0) : '',
+    );
     _notesController = TextEditingController(text: booking?.specialNotes ?? '');
     _items = booking != null ? List<BookingItem>.from(booking.items) : [];
   }
@@ -50,6 +54,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
   void dispose() {
     _totalController.dispose();
     _depositController.dispose();
+    _paidController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -66,10 +71,13 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     });
   }
 
+  double _toMoney(TextEditingController controller) => double.tryParse(controller.text.trim()) ?? 0;
+
   double get _balanceAmount {
-    final total = double.tryParse(_totalController.text) ?? 0;
-    final deposit = double.tryParse(_depositController.text) ?? 0;
-    final balance = total - deposit;
+    final total = _toMoney(_totalController);
+    final deposit = _toMoney(_depositController);
+    final paid = _toMoney(_paidController);
+    final balance = deposit - total - paid;
     return balance < 0 ? 0 : balance;
   }
 
@@ -86,8 +94,9 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
             customerId: _selectedCustomerId,
             eventDate: _selectedEventDate,
             bookingDate: widget.booking!.bookingDate,
-            totalAmount: double.parse(_totalController.text),
-            depositAmount: double.parse(_depositController.text),
+            totalAmount: _toMoney(_totalController),
+            depositAmount: _toMoney(_depositController),
+            paidAmount: _toMoney(_paidController),
             items: _items,
             specialNotes: _notesController.text.isEmpty ? null : _notesController.text,
           );
@@ -96,8 +105,9 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
           bookingId = await provider.addBooking(
             customerId: _selectedCustomerId,
             eventDate: _selectedEventDate,
-            totalAmount: double.parse(_totalController.text),
-            depositAmount: double.parse(_depositController.text),
+            totalAmount: _toMoney(_totalController),
+            depositAmount: _toMoney(_depositController),
+            paidAmount: _toMoney(_paidController),
             items: _items,
             specialNotes: _notesController.text.isEmpty ? null : _notesController.text,
           );
@@ -272,23 +282,44 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Deposit Amount
-                        const _FieldLabel('Deposit Amount (₹)', required: true),
+                        // Security Deposit
+                        const _FieldLabel('Security Deposit (₹)', required: true),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _depositController,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            hintText: 'Enter deposit amount',
+                            hintText: 'Enter security deposit based on product value',
                             prefixIcon: Icon(Icons.currency_rupee_rounded),
                           ),
                           onChanged: (_) => setState(() {}),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Please enter deposit amount';
+                              return 'Please enter security deposit';
                             }
                             return null;
                           },
+                        ),
+                        const SizedBox(height: 12),
+
+                        const _FieldLabel('Amount Paid to Customer (₹)'),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _paidController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            hintText: 'Enter amount already paid back to customer',
+                            prefixIcon: Icon(Icons.check_circle_outline),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Business rule: Deposit - Rent - Paid to Customer = Balance Due',
+                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Container(
@@ -301,7 +332,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Balance Amount', style: TextStyle(fontWeight: FontWeight.w600)),
+                              const Text('Balance Due', style: TextStyle(fontWeight: FontWeight.w600)),
                               Text(
                                 '₹${_balanceAmount.toStringAsFixed(0)}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryDark, fontSize: 16),
