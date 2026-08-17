@@ -7,6 +7,7 @@ class SettingsService extends ChangeNotifier {
   static const _companyAddressKey = 'company_address';
   static const _companyPhoneKey = 'company_phone';
   static const _companyEmailKey = 'company_email';
+  static const _companyLogoPathKey = 'company_logo_path';
   static const _categoriesKey = 'item_categories';
   static const _appLockEnabledKey = 'app_lock_enabled';
   static const _remindersEnabledKey = 'reminders_enabled';
@@ -20,6 +21,7 @@ class SettingsService extends ChangeNotifier {
   String companyAddress = '';
   String companyPhone = '';
   String companyEmail = '';
+  String? companyLogoPath;
   List<String> categories = List.of(_defaultCategories);
   bool appLockEnabled = false;
   bool remindersEnabled = true;
@@ -36,6 +38,7 @@ class SettingsService extends ChangeNotifier {
     companyAddress = prefs.getString(_companyAddressKey) ?? '';
     companyPhone = prefs.getString(_companyPhoneKey) ?? '';
     companyEmail = prefs.getString(_companyEmailKey) ?? '';
+    companyLogoPath = prefs.getString(_companyLogoPathKey);
     categories = prefs.getStringList(_categoriesKey) ?? List.of(_defaultCategories);
     appLockEnabled = prefs.getBool(_appLockEnabledKey) ?? false;
     remindersEnabled = prefs.getBool(_remindersEnabledKey) ?? true;
@@ -61,6 +64,17 @@ class SettingsService extends ChangeNotifier {
     await prefs.setString(_companyAddressKey, address);
     await prefs.setString(_companyPhoneKey, phone);
     await prefs.setString(_companyEmailKey, email);
+    notifyListeners();
+  }
+
+  Future<void> updateCompanyLogo(String? path) async {
+    final prefs = await SharedPreferences.getInstance();
+    companyLogoPath = path;
+    if (path == null || path.isEmpty) {
+      await prefs.remove(_companyLogoPathKey);
+    } else {
+      await prefs.setString(_companyLogoPathKey, path);
+    }
     notifyListeners();
   }
 

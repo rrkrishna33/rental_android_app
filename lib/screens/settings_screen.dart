@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
@@ -58,6 +62,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context.read<SettingsService>().addCategory(value);
     _categoryController.clear();
     FocusScope.of(context).unfocus();
+  }
+
+  Future<void> _pickCompanyLogo() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+    final directory = await getApplicationDocumentsDirectory();
+    final logoPath = '${directory.path}/company_logo${_extensionFor(picked.path)}';
+    await File(picked.path).copy(logoPath);
+    if (!mounted) return;
+    await context.read<SettingsService>().updateCompanyLogo(logoPath);
+  }
+
+  String _extensionFor(String path) {
+    final dot = path.lastIndexOf('.');
+    return dot == -1 ? '.jpg' : path.substring(dot);
+  }
+
+  Future<void> _removeCompanyLogo() async {
+    final settings = context.read<SettingsService>();
+    final path = settings.companyLogoPath;
+    await settings.updateCompanyLogo(null);
+    if (path != null) {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    }
   }
 
   @override
@@ -129,6 +158,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 hintText: 'Email address',
                                 prefixIcon: Icon(Icons.email_outlined),
                               ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 72,
+                                  height: 72,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.background,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: settings.companyLogoPath != null && File(settings.companyLogoPath!).existsSync()
+                                      ? Image.file(File(settings.companyLogoPath!), fit: BoxFit.contain)
+                                      : const Icon(Icons.image_outlined, color: Colors.grey, size: 30),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('Company Logo', style: TextStyle(fontWeight: FontWeight.w600)),
+                                      const SizedBox(height: 3),
+                                      Text('Shown at the top of generated invoices', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                      const SizedBox(height: 7),
+                                      Wrap(
+                                        spacing: 8,
+                                        children: [
+                                          OutlinedButton.icon(
+                                            onPressed: _pickCompanyLogo,
+                                            icon: const Icon(Icons.upload_outlined, size: 17),
+                                            label: Text(settings.companyLogoPath == null ? 'Choose Logo' : 'Change Logo'),
+                                          ),
+                                          if (settings.companyLogoPath != null)
+                                            TextButton(
+                                              onPressed: _removeCompanyLogo,
+                                              child: const Text('Remove'),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 16),
                             SizedBox(

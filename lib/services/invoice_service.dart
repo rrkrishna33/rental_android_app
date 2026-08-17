@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -40,6 +41,14 @@ class InvoiceService {
     // Base14 PDF fonts don't include the ₹ glyph; Noto Sans does.
     final regularFont = await PdfGoogleFonts.notoSansRegular();
     final boldFont = await PdfGoogleFonts.notoSansBold();
+    pw.MemoryImage? logo;
+    final logoPath = settings.companyLogoPath;
+    if (logoPath != null) {
+      final logoFile = File(logoPath);
+      if (await logoFile.exists()) {
+        logo = pw.MemoryImage(await logoFile.readAsBytes());
+      }
+    }
     final doc = pw.Document(
       theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
     );
@@ -52,9 +61,20 @@ class InvoiceService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                settings.companyName.isEmpty ? 'Rental Manager' : settings.companyName,
-                style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+              pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  if (logo != null) ...[
+                    pw.Container(width: 64, height: 64, child: pw.Image(logo, fit: pw.BoxFit.contain)),
+                    pw.SizedBox(width: 12),
+                  ],
+                  pw.Expanded(
+                    child: pw.Text(
+                      settings.companyName.isEmpty ? 'Rental Manager' : settings.companyName,
+                      style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+                    ),
+                  ),
+                ],
               ),
               if (settings.companyAddress.isNotEmpty) pw.Text(settings.companyAddress),
               if (settings.companyPhone.isNotEmpty) pw.Text('Phone: ${settings.companyPhone}'),

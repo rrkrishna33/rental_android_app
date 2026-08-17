@@ -253,13 +253,13 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                         const SizedBox(height: 18),
 
                         // Total Amount
-                        const _FieldLabel('Total Amount (₹)', required: true),
+                        const _FieldLabel('Rent Amount (₹)', required: true),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _totalController,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            hintText: 'Enter total booking amount',
+                            hintText: 'Enter total rent amount',
                             prefixIcon: Icon(Icons.receipt_long_outlined),
                           ),
                           onChanged: (_) => setState(() {}),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:provider/provider.dart';
 import '../services/booking_provider.dart';
 import '../models/customer.dart';
@@ -56,6 +57,21 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     }
   }
 
+  Future<void> _pickFromContacts() async {
+    final allowed = await FlutterContacts.requestPermission();
+    if (!allowed || !mounted) return;
+    final contacts = await FlutterContacts.getContacts(withProperties: true);
+    if (!mounted) return;
+    final selected = await showModalBottomSheet<Contact>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _ContactPickerSheet(contacts: contacts),
+    );
+    if (selected == null) return;
+    _nameController.text = selected.displayName;
+    if (selected.phones.isNotEmpty) _phoneController.text = selected.phones.first.number;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -88,6 +104,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   children: [
                     const _FieldLabel('Full Name', required: true),
                     const SizedBox(height: 8),
+                    if (!widget.isEditing)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _pickFromContacts,
+                          icon: const Icon(Icons.contacts_outlined, size: 18),
+                          label: const Text('Pick from Contacts'),
+                        ),
+                      ),
                     TextFormField(
                       controller: _nameController,
                       decoration: const InputDecoration(
@@ -147,6 +172,49 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ContactPickerSheet extends StatelessWidget {
+  final List<Contact> contacts;
+
+  const _ContactPickerSheet({required this.contacts});
+
+  @override
+  Widget build(BuildContext context) {
+    final available = contacts.where((contact) => contact.displayName.trim().isNotEmpty).toList();
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.72,
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Choose a Contact', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            Expanded(
+              child: available.isEmpty
+                  ? const Center(child: Text('No contacts with names found'))
+                  : ListView.builder(
+                      itemCount: available.length,
+                      itemBuilder: (context, index) {
+                        final contact = available[index];
+                        return ListTile(
+                          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                          title: Text(contact.displayName),
+                          subtitle: Text(contact.phones.isEmpty ? 'No phone number' : contact.phones.first.number),
+                          onTap: () => Navigator.pop(context, contact),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

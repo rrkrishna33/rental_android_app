@@ -249,15 +249,22 @@ class _DeliveryDetailScreenState extends State<_DeliveryDetailScreen> {
     );
     if (source == null) return;
 
-    final picked = await ImagePicker().pickImage(source: source, imageQuality: 75);
-    if (picked == null) return;
-
     final dir = await getApplicationDocumentsDirectory();
-    final fileName = 'pack_${widget.bookingId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    final savedPath = '${dir.path}/$fileName';
-    await File(picked.path).copy(savedPath);
+    final picker = ImagePicker();
+    final pickedFiles = source == ImageSource.gallery
+        ? await picker.pickMultiImage(imageQuality: 75)
+        : [if (await picker.pickImage(source: ImageSource.camera, imageQuality: 75) case final picked?) picked];
+    if (pickedFiles.isEmpty) return;
 
-    setState(() => _photoPaths.add(savedPath));
+    final savedPaths = <String>[];
+    for (var index = 0; index < pickedFiles.length; index++) {
+      final fileName = 'pack_${widget.bookingId}_${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
+      final savedPath = '${dir.path}/$fileName';
+      await File(pickedFiles[index].path).copy(savedPath);
+      savedPaths.add(savedPath);
+    }
+
+    setState(() => _photoPaths.addAll(savedPaths));
     if (!mounted) return;
     await context.read<BookingProvider>().savePackingPhotos(widget.bookingId, _photoPaths);
   }
