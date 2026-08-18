@@ -27,7 +27,7 @@ class WeddingRentalApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => SettingsService()..load()),
       ],
       child: MaterialApp(
-        title: 'Wedding Rental Manager',
+        title: 'Mrinaya Rental Hub - by GellSoft',
         theme: AppTheme.themeData,
         home: const AppGate(),
         debugShowCheckedModeBanner: false,

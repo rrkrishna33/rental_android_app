@@ -75,16 +75,19 @@ class BookingDetailsSheet extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _AmountRow('Rent Amount', currentBooking.totalAmount),
+                    _AmountRow('Rent Amount', currentBooking.totalAmount - currentBooking.depositAmount),
                     _AmountRow('Security Deposit', currentBooking.depositAmount),
-                    _AmountRow('Paid to Customer', currentBooking.paidAmount),
                     const Divider(height: 18),
-                    _AmountRow('Balance Due to Customer', currentBooking.balanceAmount, bold: true),
+                    _AmountRow('Total Amount', currentBooking.totalAmount, bold: true),
+                    const Divider(height: 18),
+                    _AmountRow('Paid Amount', currentBooking.paidAmount),
+                    const SizedBox(height: 12),
+                    _AmountRow('Balance Due', currentBooking.balanceAmount, bold: true, color: currentBooking.balanceAmount == 0 ? AppTheme.success : AppTheme.warning),
                     const SizedBox(height: 6),
                     Text(
-                      currentBooking.balancePaid ? 'Fully Paid' : 'Balance Pending',
+                      currentBooking.balanceAmount == 0 ? 'Fully Paid' : 'Balance Pending',
                       style: TextStyle(
-                        color: currentBooking.balancePaid ? AppTheme.success : AppTheme.warning,
+                        color: currentBooking.balanceAmount == 0 ? AppTheme.success : AppTheme.warning,
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
@@ -105,7 +108,7 @@ class BookingDetailsSheet extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 20),
-              if (!currentBooking.balancePaid && currentBooking.balanceAmount > 0)
+              if (currentBooking.balanceAmount > 0)
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -228,8 +231,9 @@ class _AmountRow extends StatelessWidget {
   final String label;
   final double amount;
   final bool bold;
+  final Color? color;
 
-  const _AmountRow(this.label, this.amount, {this.bold = false});
+  const _AmountRow(this.label, this.amount, {this.bold = false, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +247,7 @@ class _AmountRow extends StatelessWidget {
             '₹${amount.toStringAsFixed(0)}',
             style: TextStyle(
               fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-              color: bold ? AppTheme.primaryDark : Colors.black87,
+              color: color ?? (bold ? AppTheme.primaryDark : Colors.black87),
               fontSize: bold ? 16 : 14,
             ),
           ),

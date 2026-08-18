@@ -179,21 +179,24 @@ class InvoiceService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    _totalRow('Rent Amount', currency(booking.totalAmount)),
+                    _totalRow('Rent Amount', currency(booking.totalAmount - booking.depositAmount)),
                     _totalRow('Security Deposit', currency(booking.depositAmount)),
-                    _totalRow('Paid to Customer', currency(booking.paidAmount)),
                     pw.Divider(),
+                    _totalRow('Total Amount', currency(booking.totalAmount), bold: true),
+                    pw.Divider(),
+                    _totalRow('Paid Amount', currency(booking.paidAmount)),
+                    pw.SizedBox(height: 6),
                     _totalRow(
-                      'Balance Due to Customer',
+                      'Balance Due',
                       currency(booking.balanceAmount),
                       bold: true,
                     ),
                     pw.SizedBox(height: 6),
                     pw.Text(
-                      booking.balancePaid ? 'Status: PAID IN FULL' : 'Status: BALANCE PENDING',
+                      booking.balanceAmount == 0 ? 'Status: PAID IN FULL' : 'Status: BALANCE PENDING',
                       style: pw.TextStyle(
                         fontWeight: pw.FontWeight.bold,
-                        color: booking.balancePaid ? PdfColors.green700 : PdfColors.orange700,
+                        color: booking.balanceAmount == 0 ? PdfColors.green700 : PdfColors.orange700,
                       ),
                     ),
                   ],

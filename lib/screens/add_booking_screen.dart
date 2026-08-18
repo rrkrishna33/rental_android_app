@@ -37,8 +37,10 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     final booking = widget.booking;
     _selectedCustomerId = booking?.customerId ?? widget.customerId ?? 0;
     _selectedEventDate = booking?.eventDate ?? DateTime.now().add(const Duration(days: 7));
+    // For editing: extract rent amount (total - deposit), for new bookings: use empty
+    final rentAmount = booking != null ? (booking.totalAmount - booking.depositAmount) : 0.0;
     _totalController = TextEditingController(
-      text: booking != null ? booking.totalAmount.toStringAsFixed(0) : '',
+      text: booking != null ? rentAmount.toStringAsFixed(0) : '',
     );
     _depositController = TextEditingController(
       text: booking != null ? booking.depositAmount.toStringAsFixed(0) : '',
@@ -73,11 +75,12 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
 
   double _toMoney(TextEditingController controller) => double.tryParse(controller.text.trim()) ?? 0;
 
+  double get _computedTotalAmount => _toMoney(_totalController) + _toMoney(_depositController);
+
   double get _balanceAmount {
-    final total = _toMoney(_totalController);
-    final deposit = _toMoney(_depositController);
+    final total = _computedTotalAmount;
     final paid = _toMoney(_paidController);
-    final balance = deposit - total - paid;
+    final balance = total - paid;
     return balance < 0 ? 0 : balance;
   }
 
@@ -94,7 +97,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
             customerId: _selectedCustomerId,
             eventDate: _selectedEventDate,
             bookingDate: widget.booking!.bookingDate,
-            totalAmount: _toMoney(_totalController),
+            totalAmount: _computedTotalAmount,
             depositAmount: _toMoney(_depositController),
             paidAmount: _toMoney(_paidController),
             items: _items,
@@ -105,7 +108,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
           bookingId = await provider.addBooking(
             customerId: _selectedCustomerId,
             eventDate: _selectedEventDate,
-            totalAmount: _toMoney(_totalController),
+            totalAmount: _computedTotalAmount,
             depositAmount: _toMoney(_depositController),
             paidAmount: _toMoney(_paidController),
             items: _items,
@@ -302,24 +305,16 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                         ),
                         const SizedBox(height: 12),
 
-                        const _FieldLabel('Amount Paid to Customer (₹)'),
+                        const _FieldLabel('Paid Amount (₹)'),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _paidController,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            hintText: 'Enter amount already paid back to customer',
+                            hintText: 'Enter amount already paid by customer',
                             prefixIcon: Icon(Icons.check_circle_outline),
                           ),
                           onChanged: (_) => setState(() {}),
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Business rule: Deposit - Rent - Paid to Customer = Balance Due',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                          ),
                         ),
                         const SizedBox(height: 12),
                         Container(

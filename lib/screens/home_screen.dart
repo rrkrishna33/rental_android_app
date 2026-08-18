@@ -433,7 +433,7 @@ class DashboardTab extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '₹${booking.depositAmount.toStringAsFixed(0)}',
+                                  '₹${booking.balanceAmount.toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
                                 ),
                                 const SizedBox(width: 4),

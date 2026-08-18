@@ -80,7 +80,7 @@ class _LicenseActivationScreenState extends State<LicenseActivationScreen> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Mrinaya Rental Hub',
+      title: 'Mrinaya Rental Hub - by GellSoft',
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: const Color(0xFF111827),

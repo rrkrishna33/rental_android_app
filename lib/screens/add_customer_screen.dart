@@ -216,14 +216,48 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   }
 }
 
-class _ContactPickerSheet extends StatelessWidget {
+class _ContactPickerSheet extends StatefulWidget {
   final List<Contact> contacts;
 
   const _ContactPickerSheet({required this.contacts});
 
   @override
+  State<_ContactPickerSheet> createState() => _ContactPickerSheetState();
+}
+
+class _ContactPickerSheetState extends State<_ContactPickerSheet> {
+  late TextEditingController _searchController;
+  List<Contact> _filteredContacts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _filteredContacts = widget.contacts;
+    _searchController.addListener(_filterContacts);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filterContacts() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _filteredContacts = widget.contacts
+          .where((contact) =>
+              contact.displayName.toLowerCase().contains(query) ||
+              (contact.phones.isNotEmpty &&
+                  contact.phones.first.number.toLowerCase().contains(query)))
+          .toList();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final available = contacts.where((contact) => contact.displayName.trim().isNotEmpty).toList();
+    final available = _filteredContacts.where((contact) => contact.displayName.trim().isNotEmpty).toList();
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.72,
@@ -236,9 +270,33 @@ class _ContactPickerSheet extends StatelessWidget {
                 child: Text('Choose a Contact', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search by name or phone...',
+                  prefixIcon: const Icon(Icons.search_outlined, size: 20),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_outlined, size: 20),
+                          onPressed: () => _searchController.clear(),
+                        )
+                      : null,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+            ),
             Expanded(
               child: available.isEmpty
-                  ? const Center(child: Text('No contacts with names found'))
+                  ? Center(
+                      child: Text(
+                        _searchController.text.isEmpty
+                            ? 'No contacts with names found'
+                            : 'No contacts matching your search',
+                      ),
+                    )
                   : ListView.builder(
                       itemCount: available.length,
                       itemBuilder: (context, index) {

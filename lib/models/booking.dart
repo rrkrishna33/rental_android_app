@@ -33,8 +33,8 @@ class Booking {
   // Check if reminder should be sent (5-10 days before)
   bool get shouldRemind => daysUntilEvent > 0 && daysUntilEvent <= 10;
 
-  // Remaining balance to return to the customer after deducting the actual rent from the deposit.
-  double get balanceAmount => (depositAmount - totalAmount - paidAmount).clamp(0, double.infinity);
+  // Total amount is the sum of rent and deposit, and the remaining due is total minus paid.
+  double get balanceAmount => (totalAmount - paidAmount).clamp(0, double.infinity);
 
   Map<String, dynamic> toJson() => {
     'id': id,

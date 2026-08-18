@@ -403,6 +403,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         },
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    _SectionCard(
+                      title: 'About',
+                      subtitle: 'App information and credits',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primary.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppTheme.primary.withOpacity(0.3)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Mrinaya Rental Hub', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                const SizedBox(height: 8),
+                                Text('A comprehensive rental management solution', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                                const SizedBox(height: 12),
+                                const Divider(height: 0),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Icon(Icons.code_outlined, size: 18, color: Colors.grey[700]),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                      child: Text('Built by GellSoft', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Icon(Icons.info_outlined, size: 18, color: Colors.grey[700]),
+                                    const SizedBox(width: 8),
+                                    const Text('Version 1.0.0', style: TextStyle(fontSize: 13)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'GellSoft - Premium Software Solutions',
+                            style: TextStyle(color: Colors.grey[600], fontSize: 12, fontStyle: FontStyle.italic),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },
