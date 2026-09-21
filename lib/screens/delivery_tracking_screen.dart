@@ -253,7 +253,7 @@ class _DeliveryDetailScreenState extends State<_DeliveryDetailScreen> {
     final picker = ImagePicker();
     final pickedFiles = source == ImageSource.gallery
         ? await picker.pickMultiImage(imageQuality: 75)
-        : [if (await picker.pickImage(source: ImageSource.camera, imageQuality: 75) case final picked?) picked];
+        : [if (await picker.pickImage(source: ImageSource.camera, imageQuality: 75) case final picked) picked];
     if (pickedFiles.isEmpty) return;
 
     final savedPaths = <String>[];
