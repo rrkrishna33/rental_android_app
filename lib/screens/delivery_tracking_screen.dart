@@ -258,9 +258,11 @@ class _DeliveryDetailScreenState extends State<_DeliveryDetailScreen> {
 
     final savedPaths = <String>[];
     for (var index = 0; index < pickedFiles.length; index++) {
+      final pickedFile = pickedFiles[index];
+      if (pickedFile == null) continue;
       final fileName = 'pack_${widget.bookingId}_${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
       final savedPath = '${dir.path}/$fileName';
-      await File(pickedFiles[index].path).copy(savedPath);
+      await File(pickedFile.path).copy(savedPath);
       savedPaths.add(savedPath);
     }
 

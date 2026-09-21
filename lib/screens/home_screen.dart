@@ -43,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           GradientHeader(
-            height: 130,
+            height: 132,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

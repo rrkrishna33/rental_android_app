@@ -41,20 +41,20 @@ class CopyBlockedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       title: 'App Restricted',
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: Colors.black,
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.block, size: 72, color: Colors.redAccent),
-                const SizedBox(height: 20),
-                const Text(
+                Icon(Icons.block, size: 72, color: Colors.redAccent),
+                SizedBox(height: 20),
+                Text(
                   'This app is not authorized on this device.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -63,8 +63,8 @@ class CopyBlockedScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Text(
+                SizedBox(height: 12),
+                Text(
                   'Please install it on the original licensed device.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
